@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "valorant-crosshair-lab"
+version = "0.1.0"
+description = "Zero-dependency parser, validator, formatter, diff tool, and SVG/HTML previewer for VALORANT crosshair profile codes."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [{ name = "sssst4n" }]
+
+[project.scripts]
+crosshair-lab = "crosshair_lab.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

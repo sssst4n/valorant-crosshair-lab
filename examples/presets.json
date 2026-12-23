@@ -1,0 +1,32 @@
+[
+  {
+    "id": "default",
+    "name": "默认准星",
+    "description": "VALORANT 出厂默认白色内外线准星",
+    "code": "0"
+  },
+  {
+    "id": "cyan-classic",
+    "name": "青色经典十字",
+    "description": "无描边无外线的简洁青色内线十字",
+    "code": "0;P;c;5;h;0;f;0;0l;4;0o;2;0a;1;0f;0;1b;0"
+  },
+  {
+    "id": "red-dot",
+    "name": "红色点准星",
+    "description": "带黑色描边的红色中心点，关闭内外线",
+    "code": "0;P;c;7;o;1;d;1;z;3;0b;0;1b;0"
+  },
+  {
+    "id": "custom-pink",
+    "name": "自定义粉色 + 独立开镜",
+    "description": "包含 P / A / S 三段与 8 位自定义 HEX 色值",
+    "code": "0;p;0;s;1;P;c;8;u;FC5A8DFF;b;1;h;0;f;0;0t;1;0l;3;0v;2;0g;1;0o;1;0a;1;0f;0;1b;0;A;c;5;o;1;d;1;z;2;0b;0;1b;0;S;c;4;s;1.2;o;0.9"
+  },
+  {
+    "id": "split-hv",
+    "name": "扁十字（横长纵短）",
+    "description": "开启 0g 独立横纵长度，演示 0l 与 0v 分离",
+    "code": "0;s;1;P;c;1;o;0.75;f;0;0t;2;0l;5;0v;2;0g;1;0o;1;0a;1;0f;0;1b;0;S;c;5;s;0.8;o;1"
+  }
+]

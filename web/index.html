@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VALORANT Crosshair Lab — 离线准星预览器</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #171d24;
+      --border: #2a3441;
+      --text: #e6edf3;
+      --muted: #9aa7b4;
+      --accent: #ff4655;
+      --accent-soft: rgba(255, 70, 85, 0.14);
+      --ok: #3fb950;
+      --warn: #d29922;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.2px;
+    }
+    header span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+    label.field-label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    textarea {
+      width: 100%;
+      min-height: 68px;
+      background: #0b0f14;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      resize: vertical;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button {
+      background: #202833;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover { border-color: #4b5a6e; }
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #ff8c95;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .preview-box {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #1f2328;
+      min-height: 240px;
+    }
+    .preview-box svg {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+    .controls-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+    }
+    .zoom-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .zoom-wrap input[type="range"] { width: 120px; accent-color: var(--accent); }
+    .status {
+      font-size: 12px;
+      color: var(--ok);
+      min-height: 18px;
+    }
+    .warnings {
+      background: rgba(210, 153, 34, 0.12);
+      border: 1px solid rgba(210, 153, 34, 0.4);
+      color: #f0c674;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      display: none;
+    }
+    .warnings ul { margin: 4px 0 0 18px; padding: 0; }
+    .swatch {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(255,255,255,0.3);
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      word-break: break-all;
+    }
+    th { color: var(--muted); font-weight: 500; }
+    code.out {
+      display: block;
+      background: #0b0f14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      word-break: break-all;
+    }
+    details summary {
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--muted);
+      user-select: none;
+    }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>VALORANT Crosshair Lab</h1>
+      <span>离线单文件 · 零外链 · 无损保留未知字段</span>
+    </header>
+
+    <section class="card">
+      <label class="field-label" for="codeInput">粘贴准星代码</label>
+      <textarea id="codeInput" spellcheck="false" placeholder="例如：0;P;c;5;h;0;f;0;0l;4;0o;2;0a;1;0f;0;1b;0"></textarea>
+      <div class="row" id="presetBar"></div>
+      <div class="row">
+        <button class="primary" id="copyBtn" type="button">复制规范代码</button>
+        <button id="toggleFullBtn" type="button">切换：精简模式</button>
+        <span class="status" id="statusMsg"></span>
+      </div>
+      <code class="out" id="canonicalOut"></code>
+      <div class="warnings" id="warnBox"></div>
+    </section>
+
+    <section class="card">
+      <div class="controls-grid">
+        <div class="row" id="sectionTabs">
+          <button type="button" data-sec="primary" class="active">主准星 P</button>
+          <button type="button" data-sec="ads">开镜 A</button>
+          <button type="button" data-sec="sniper">狙击镜 S</button>
+        </div>
+        <div class="row" id="bgTabs">
+          <button type="button" data-bg="dark" class="active">深灰</button>
+          <button type="button" data-bg="light">亮灰</button>
+          <button type="button" data-bg="sky">天空蓝</button>
+          <button type="button" data-bg="grid">网格</button>
+        </div>
+      </div>
+      <div class="preview-box" id="previewBox"></div>
+      <div class="controls-grid">
+        <div class="zoom-wrap">
+          <span>缩放</span>
+          <input id="zoomRange" type="range" min="2" max="12" step="1" value="6" />
+          <strong id="zoomLabel">6×</strong>
+        </div>
+        <span class="hint" id="colorSummary"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <details open>
+        <summary>参数详情与保留字段</summary>
+        <div id="tableWrap" style="margin-top:8px;"></div>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const COLOR_HEX = {
+        0: "#FFFFFF",
+        1: "#00FF00",
+        2: "#7FFF00",
+        3: "#DFFF00",
+        4: "#FFFF00",
+        5: "#00FFFF",
+        6: "#FF00FF",
+        7: "#FF0000"
+      };
+      const COLOR_NAMES = {
+        0: "白色 (White)",
+        1: "绿色 (Green)",
+        2: "黄绿色 (Yellow Green)",
+        3: "青黄色 (Green Yellow)",
+        4: "黄色 (Yellow)",
+        5: "青色 (Cyan)",
+        6: "粉色 (Pink)",
+        7: "红色 (Red)",
+        8: "自定义 (Custom)"
+      };
+      const BACKGROUNDS = {
+        dark: "#1f2328",
+        light: "#e6e9ef",
+        sky: "#7baad4",
+        grid: "#262b33"
+      };
+      const PRESETS = [
+        { name: "默认", code: "0" },
+        { name: "青色十字", code: "0;P;c;5;h;0;f;0;0l;4;0o;2;0a;1;0f;0;1b;0" },
+        { name: "红点", code: "0;P;c;7;o;1;d;1;z;3;0b;0;1b;0" },
+        { name: "粉色+开镜", code: "0;p;0;s;1;P;c;8;u;FC5A8DFF;b;1;h;0;f;0;0t;1;0l;3;0v;2;0g;1;0o;1;0a;1;0f;0;1b;0;A;c;5;o;1;d;1;z;2;0b;0;1b;0;S;c;4;s;1.2;o;0.9" },
+        { name: "扁十字", code: "0;s;1;P;c;1;o;0.75;f;0;0t;2;0l;5;0v;2;0g;1;0o;1;0a;1;0f;0;1b;0;S;c;5;s;0.8;o;1" }
+      ];
+
+      const GLOBAL_SPECS = [
+        { key: "p", kind: "bool", def: 1, label: "开镜沿用主准星", min: 0, max: 1 },
+        { key: "s", kind: "bool", def: 0, label: "启用高级选项", min: 0, max: 1 }
+      ];
+      const RETICLE_SPECS = [
+        { key: "c", kind: "int", def: 0, label: "预设颜色索引", min: 0, max: 8 },
+        { key: "u", kind: "hex", def: null, label: "自定义颜色 HEX" },
+        { key: "b", kind: "bool", def: 0, label: "启用自定义颜色", min: 0, max: 1 },
+        { key: "h", kind: "bool", def: 1, label: "显示描边", min: 0, max: 1 },
+        { key: "t", kind: "int", def: 1, label: "描边粗细", min: 1, max: 6 },
+        { key: "o", kind: "float", def: 0.5, label: "描边透明度", min: 0, max: 1 },
+        { key: "d", kind: "bool", def: 0, label: "显示中心点", min: 0, max: 1 },
+        { key: "z", kind: "int", def: 2, label: "中心点粗细", min: 1, max: 6 },
+        { key: "a", kind: "float", def: 1, label: "中心点透明度", min: 0, max: 1 },
+        { key: "f", kind: "bool", def: 1, label: "随射击误差淡出", min: 0, max: 1 },
+        { key: "s", kind: "bool", def: 1, label: "显示观战者准星", min: 0, max: 1 },
+        { key: "m", kind: "bool", def: 0, label: "覆盖射击偏移", min: 0, max: 1 },
+        { key: "0b", kind: "bool", def: 1, label: "内线-显示", min: 0, max: 1 },
+        { key: "0t", kind: "int", def: 2, label: "内线-粗细", min: 0, max: 10 },
+        { key: "0l", kind: "int", def: 6, label: "内线-水平长度", min: 0, max: 20 },
+        { key: "0v", kind: "int", def: null, label: "内线-垂直长度", min: 0, max: 20 },
+        { key: "0g", kind: "bool", def: 0, label: "内线-独立横纵长度", min: 0, max: 1 },
+        { key: "0o", kind: "int", def: 3, label: "内线-偏移", min: 0, max: 20 },
+        { key: "0a", kind: "float", def: 0.8, label: "内线-透明度", min: 0, max: 1 },
+        { key: "0m", kind: "bool", def: 0, label: "内线-移动误差", min: 0, max: 1 },
+        { key: "0s", kind: "float", def: 1, label: "内线-移动误差倍率", min: 0, max: 3 },
+        { key: "0f", kind: "bool", def: 1, label: "内线-射击误差", min: 0, max: 1 },
+        { key: "0e", kind: "float", def: 1, label: "内线-射击误差倍率", min: 0, max: 3 },
+        { key: "1b", kind: "bool", def: 1, label: "外线-显示", min: 0, max: 1 },
+        { key: "1t", kind: "int", def: 2, label: "外线-粗细", min: 0, max: 10 },
+        { key: "1l", kind: "int", def: 2, label: "外线-水平长度", min: 0, max: 10 },
+        { key: "1v", kind: "int", def: null, label: "外线-垂直长度", min: 0, max: 10 },
+        { key: "1g", kind: "bool", def: 0, label: "外线-独立横纵长度", min: 0, max: 1 },
+        { key: "1o", kind: "int", def: 10, label: "外线-偏移", min: 0, max: 40 },
+        { key: "1a", kind: "float", def: 0.35, label: "外线-透明度", min: 0, max: 1 },
+        { key: "1m", kind: "bool", def: 1, label: "外线-移动误差", min: 0, max: 1 },
+        { key: "1s", kind: "float", def: 1, label: "外线-移动误差倍率", min: 0, max: 3 },
+        { key: "1f", kind: "bool", def: 1, label: "外线-射击误差", min: 0, max: 1 },
+        { key: "1e", kind: "float", def: 1, label: "外线-射击误差倍率", min: 0, max: 3 }
+      ];
+      const SNIPER_SPECS = [
+        { key: "d", kind: "bool", def: 1, label: "狙击镜-显示中心点", min: 0, max: 1 },
+        { key: "c", kind: "int", def: 7, label: "狙击镜-预设颜色索引", min: 0, max: 8 },
+        { key: "t", kind: "hex", def: null, label: "狙击镜-自定义颜色 HEX" },
+        { key: "b", kind: "bool", def: 0, label: "狙击镜-启用自定义颜色", min: 0, max: 1 },
+        { key: "s", kind: "float", def: 1, label: "狙击镜-中心点粗细", min: 0, max: 4 },
+        { key: "o", kind: "float", def: 0.75, label: "狙击镜-中心点透明度", min: 0, max: 1 }
+      ];
+
+      const HEX_RE = /^[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/;
+      const toMap = (list) => Object.fromEntries(list.map((s) => [s.key, s]));
+      const GLOBAL_MAP = toMap(GLOBAL_SPECS);
+      const RETICLE_MAP = toMap(RETICLE_SPECS);
+      const SNIPER_MAP = toMap(SNIPER_SPECS);
+
+      function defaultsObj(specs) {
+        const o = {};
+        for (const s of specs) o[s.key] = s.def;
+        return o;
+      }
+
+      function fmtNum(v) {
+        if (typeof v !== "number") return String(v);
+        if (Math.abs(v - Math.round(v)) < 1e-9) return String(Math.round(v));
+        return v.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
+      }
+
+      function eqVal(a, b) {
+        if (typeof a === "number" || typeof b === "number") {
+          if (a === null || b === null) return a === b;
+          return Math.abs(Number(a) - Number(b)) < 1e-9;
+        }
+        return a === b;
+      }
+
+      function esc(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function parseHex(raw) {
+        const cleaned = String(raw || "").trim().replace(/^#/, "");
+        if (!HEX_RE.test(cleaned)) return null;
+        const up = cleaned.toUpperCase();
+        const rgb = "#" + up.slice(0, 6);
+        const alpha = up.length === 6 ? 1 : parseInt(up.slice(6, 8), 16) / 255;
+        return { rgb, alpha: Math.round(alpha * 10000) / 10000, raw: up };
+      }
+
+      function parseCode(input) {
+        const raw = String(input || "").trim();
+        if (!raw) throw new Error("请输入准星代码。");
+        const tokens = raw.split(";").map((s) => s.trim());
+        while (tokens.length && tokens[tokens.length - 1] === "") tokens.pop();
+        if (!tokens.length) throw new Error("请输入准星代码。");
+
+        const profile = {
+          version: "0",
+          global: { vals: defaultsObj(GLOBAL_SPECS), extras: [] },
+          P: { vals: defaultsObj(RETICLE_SPECS), extras: [], explicit: new Set() },
+          A: { vals: defaultsObj(RETICLE_SPECS), extras: [], explicit: new Set() },
+          S: { vals: defaultsObj(SNIPER_SPECS), extras: [], explicit: new Set() },
+          present: [],
+          warnings: []
+        };
+
+        let i = 0;
+        if (!["P", "A", "S"].includes(tokens[0])) {
+          profile.version = tokens[0];
+          if (profile.version !== "0") {
+            profile.warnings.push(`版本号为 "${profile.version}"（常见导出码为 "0"）。`);
+          }
+          i = 1;
+        }
+
+        let cur = "global";
+        while (i < tokens.length) {
+          const tok = tokens[i];
+          if (["P", "A", "S"].includes(tok)) {
+            cur = tok;
+            if (!profile.present.includes(tok)) profile.present.push(tok);
+            i += 1;
+            continue;
+          }
+          if (!tok) {
+            profile.warnings.push(`位置 ${i} 存在多余分号空项。`);
+            i += 1;
+            continue;
+          }
+          if (i + 1 >= tokens.length) {
+            profile.warnings.push(`${cur}.${tok}: 缺少对应取值。`);
+            break;
+          }
+          const valRaw = tokens[i + 1];
+          i += 2;
+
+          const map = cur === "global" ? GLOBAL_MAP : cur === "S" ? SNIPER_MAP : RETICLE_MAP;
+          const target = cur === "global" ? profile.global : profile[cur];
+          const spec = map[tok];
+          if (!spec) {
+            target.extras.push([tok, valRaw]);
+            continue;
+          }
+          if (spec.kind === "hex") {
+            const cleaned = valRaw.trim().replace(/^#/, "");
+            if (!HEX_RE.test(cleaned)) {
+              profile.warnings.push(`${cur}.${tok}: 非法 HEX 颜色 "${valRaw}"。`);
+              target.extras.push([tok, valRaw]);
+              continue;
+            }
+            if (valRaw.startsWith("#")) {
+              profile.warnings.push(`${cur}.${tok}: 原生码通常不带前导 "#"。`);
+            }
+            target.vals[tok] = cleaned.toUpperCase();
+            if (target.explicit) target.explicit.add(tok);
+            continue;
+          }
+          const num = Number(valRaw);
+          if (!Number.isFinite(num) || valRaw === "") {
+            profile.warnings.push(`${cur}.${tok}: 无法解析数值 "${valRaw}"。`);
+            target.extras.push([tok, valRaw]);
+            continue;
+          }
+          if (spec.kind === "bool" && num !== 0 && num !== 1) {
+            profile.warnings.push(`${cur}.${tok}: 开关字段期望 0 或 1。`);
+            target.extras.push([tok, valRaw]);
+            continue;
+          }
+          if (spec.min !== undefined && num < spec.min) {
+            profile.warnings.push(`${cur}.${tok}: ${fmtNum(num)} 小于下限 ${spec.min}。`);
+          }
+          if (spec.max !== undefined && num > spec.max) {
+            profile.warnings.push(`${cur}.${tok}: ${fmtNum(num)} 大于上限 ${spec.max}。`);
+          }
+          target.vals[tok] = spec.kind === "int" ? Math.round(num) : num;
+          if (target.explicit) target.explicit.add(tok);
+        }
+        return profile;
+      }
+
+      function encodeCode(profile, compact) {
+        const parts = [profile.version];
+        const emitSection = (sec, specs, alwaysEmitHeader) => {
+          const items = [];
+          for (const s of specs) {
+            const v = sec.vals[s.key];
+            if (v === null || v === undefined) continue;
+            if (compact && eqVal(v, s.def)) continue;
+            items.push(s.key, s.kind === "hex" ? v : fmtNum(v));
+          }
+          for (const [k, v] of sec.extras) items.push(k, v);
+          if (alwaysEmitHeader && (items.length || !compact)) {
+            parts.push(alwaysEmitHeader, ...items);
+          } else if (!alwaysEmitHeader) {
+            parts.push(...items);
+          }
+        };
+        emitSection(profile.global, GLOBAL_SPECS, null);
+        emitSection(profile.P, RETICLE_SPECS, "P");
+        emitSection(profile.A, RETICLE_SPECS, "A");
+        emitSection(profile.S, SNIPER_SPECS, "S");
+        return parts.join(";");
+      }
+
+      function resolveColor(sec, isSniper) {
+        const hexKey = isSniper ? "t" : "u";
+        const useCustom = sec.vals.c === 8 || sec.vals.b === 1;
+        if (useCustom && sec.vals[hexKey]) {
+          const parsed = parseHex(sec.vals[hexKey]);
+          if (parsed) {
+            return { rgb: parsed.rgb, alpha: parsed.alpha, label: `自定义 (${parsed.raw})` };
+          }
+        }
+        const idx = COLOR_HEX[sec.vals.c] ? sec.vals.c : (isSniper ? 7 : 0);
+        return { rgb: COLOR_HEX[idx], alpha: 1, label: COLOR_NAMES[idx] || `索引 ${idx}` };
+      }
+
+      function effVert(sec, prefix) {
+        const l = sec.vals[prefix + "l"];
+        const v = sec.vals[prefix + "v"];
+        const g = sec.vals[prefix + "g"];
+        if (v === null || v === undefined) return l;
+        if (g === 1 || !sec.explicit.has(prefix + "g")) return v;
+        return l;
+      }
+
+      function renderSvg(profile, section, bgKey, zoom) {
+        const size = 240;
+        const cx = size / 2;
+        const cy = size / 2;
+        const bg = BACKGROUNDS[bgKey] || BACKGROUNDS.dark;
+        const out = [`<rect width="${size}" height="${size}" fill="${bg}"/>`];
+        if (bgKey === "grid") {
+          for (let p = 20; p < size; p += 20) {
+            out.push(`<line x1="${p}" y1="0" x2="${p}" y2="${size}" stroke="#3b4252" stroke-width="1"/>`);
+            out.push(`<line x1="0" y1="${p}" x2="${size}" y2="${p}" stroke="#3b4252" stroke-width="1"/>`);
+          }
+        }
+        const rect = (x, y, w, h, color, op, ol, ot, oo) => {
+          if (w <= 0 || h <= 0 || op <= 0) return;
+          if (ol && ot > 0 && oo > 0) {
+            out.push(`<rect x="${(x - ot).toFixed(2)}" y="${(y - ot).toFixed(2)}" width="${(w + 2 * ot).toFixed(2)}" height="${(h + 2 * ot).toFixed(2)}" fill="#000000" fill-opacity="${oo.toFixed(3)}"/>`);
+          }
+          out.push(`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" fill="${esc(color)}" fill-opacity="${op.toFixed(3)}"/>`);
+        };
+
+        let colorInfo;
+        if (section === "sniper") {
+          out.push(`<line x1="0" y1="${cy}" x2="${size}" y2="${cy}" stroke="#0b0d10" stroke-width="1.5"/>`);
+          out.push(`<line x1="${cx}" y1="0" x2="${cx}" y2="${size}" stroke="#0b0d10" stroke-width="1.5"/>`);
+          colorInfo = resolveColor(profile.S, true);
+          if (profile.S.vals.d === 1) {
+            const r = Math.max(1, profile.S.vals.s * zoom * 0.5);
+            const op = Math.max(0, Math.min(1, profile.S.vals.o * colorInfo.alpha));
+            out.push(`<circle cx="${cx}" cy="${cy}" r="${r.toFixed(2)}" fill="${esc(colorInfo.rgb)}" fill-opacity="${op.toFixed(3)}"/>`);
+          }
+        } else {
+          const sec = (section === "ads" && profile.global.vals.p === 0) ? profile.A : profile.P;
+          colorInfo = resolveColor(sec, false);
+          const ol = sec.vals.h === 1;
+          const ot = sec.vals.t * zoom;
+          const oo = Math.max(0, Math.min(1, sec.vals.o));
+          const drawGroup = (prefix) => {
+            if (sec.vals[prefix + "b"] !== 1) return;
+            const t = sec.vals[prefix + "t"] * zoom;
+            const hlen = sec.vals[prefix + "l"] * zoom;
+            const vlen = effVert(sec, prefix) * zoom;
+            const off = sec.vals[prefix + "o"] * zoom;
+            const op = Math.max(0, Math.min(1, sec.vals[prefix + "a"] * colorInfo.alpha));
+            if (hlen > 0) {
+              rect(cx - off - hlen, cy - t / 2, hlen, t, colorInfo.rgb, op, ol, ot, oo);
+              rect(cx + off, cy - t / 2, hlen, t, colorInfo.rgb, op, ol, ot, oo);
+            }
+            if (vlen > 0) {
+              rect(cx - t / 2, cy - off - vlen, t, vlen, colorInfo.rgb, op, ol, ot, oo);
+              rect(cx - t / 2, cy + off, t, vlen, colorInfo.rgb, op, ol, ot, oo);
+            }
+          };
+          drawGroup("1");
+          drawGroup("0");
+          if (sec.vals.d === 1) {
+            const ds = sec.vals.z * zoom;
+            const dop = Math.max(0, Math.min(1, sec.vals.a * colorInfo.alpha));
+            rect(cx - ds / 2, cy - ds / 2, ds, ds, colorInfo.rgb, dop, ol, ot, oo);
+          }
+        }
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${out.join("")}</svg>`;
+        return { svg, colorInfo };
+      }
+
+      function renderTable(profile, section) {
+        const isSniper = section === "sniper";
+        const target = isSniper ? profile.S : (section === "ads" && profile.global.vals.p === 0 ? profile.A : profile.P);
+        const specs = isSniper ? SNIPER_SPECS : RETICLE_SPECS;
+        const note = (section === "ads" && profile.global.vals.p === 1)
+          ? `<p class="hint">当前全局 p=1（开镜沿用主准星 P），下方显示主准星参数。</p>`
+          : "";
+        const rows = specs.map((s) => {
+          let v = target.vals[s.key];
+          if (s.key === "0v" && v === null) v = target.vals["0l"];
+          if (s.key === "1v" && v === null) v = target.vals["1l"];
+          const valStr = v === null ? "-" : (typeof v === "number" ? fmtNum(v) : v);
+          return `<tr><td><code>${esc(s.key)}</code></td><td>${esc(s.label)}</td><td>${esc(valStr)}</td></tr>`;
+        }).join("");
+        const extraBlocks = [];
+        for (const [label, arr] of [["全局保留字段", profile.global.extras], ["当前段保留字段", target.extras]]) {
+          if (arr.length) {
+            const txt = arr.map(([k, v]) => `<code>${esc(k)}=${esc(v)}</code>`).join(" · ");
+            extraBlocks.push(`<p class="hint">${label}：${txt}</p>`);
+          }
+        }
+        return `${note}<table><thead><tr><th>键</th><th>含义</th><th>当前值</th></tr></thead><tbody>${rows}</tbody></table>${extraBlocks.join("")}`;
+      }
+
+      const codeInput = document.getElementById("codeInput");
+      const presetBar = document.getElementById("presetBar");
+      const canonicalOut = document.getElementById("canonicalOut");
+      const warnBox = document.getElementById("warnBox");
+      const previewBox = document.getElementById("previewBox");
+      const colorSummary = document.getElementById("colorSummary");
+      const tableWrap = document.getElementById("tableWrap");
+      const zoomRange = document.getElementById("zoomRange");
+      const zoomLabel = document.getElementById("zoomLabel");
+      const copyBtn = document.getElementById("copyBtn");
+      const toggleFullBtn = document.getElementById("toggleFullBtn");
+      const statusMsg = document.getElementById("statusMsg");
+
+      const state = { section: "primary", bg: "dark", zoom: 6, full: false, canonical: "" };
+
+      for (const p of PRESETS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = p.name;
+        btn.addEventListener("click", () => {
+          codeInput.value = p.code;
+          update();
+        });
+        presetBar.appendChild(btn);
+      }
+
+      document.querySelectorAll("#sectionTabs button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.section = btn.dataset.sec;
+          document.querySelectorAll("#sectionTabs button").forEach((b) => b.classList.toggle("active", b === btn));
+          update();
+        });
+      });
+
+      document.querySelectorAll("#bgTabs button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.bg = btn.dataset.bg;
+          document.querySelectorAll("#bgTabs button").forEach((b) => b.classList.toggle("active", b === btn));
+          update();
+        });
+      });
+
+      zoomRange.addEventListener("input", () => {
+        state.zoom = Number(zoomRange.value);
+        zoomLabel.textContent = `${state.zoom}×`;
+        update();
+      });
+
+      toggleFullBtn.addEventListener("click", () => {
+        state.full = !state.full;
+        toggleFullBtn.textContent = state.full ? "切换：完整模式" : "切换：精简模式";
+        update();
+      });
+
+      copyBtn.addEventListener("click", async () => {
+        if (!state.canonical) return;
+        try {
+          await navigator.clipboard.writeText(state.canonical);
+          statusMsg.textContent = "已复制规范代码";
+        } catch {
+          statusMsg.textContent = "请手动复制下方规范代码";
+        }
+        setTimeout(() => { statusMsg.textContent = ""; }, 2000);
+      });
+
+      codeInput.addEventListener("input", update);
+
+      function update() {
+        try {
+          const profile = parseCode(codeInput.value);
+          state.canonical = encodeCode(profile, !state.full);
+          canonicalOut.textContent = state.canonical;
+          if (profile.warnings.length) {
+            warnBox.style.display = "block";
+            warnBox.innerHTML = `<strong>校验提醒：</strong><ul>${profile.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`;
+          } else {
+            warnBox.style.display = "none";
+            warnBox.innerHTML = "";
+          }
+          const { svg, colorInfo } = renderSvg(profile, state.section, state.bg, state.zoom);
+          previewBox.innerHTML = svg;
+          colorSummary.innerHTML = `<span class="swatch" style="background:${esc(colorInfo.rgb)}"></span>${esc(colorInfo.label)} · ${esc(colorInfo.rgb)} (alpha ${fmtNum(colorInfo.alpha)})`;
+          tableWrap.innerHTML = renderTable(profile, state.section);
+        } catch (err) {
+          state.canonical = "";
+          canonicalOut.textContent = "";
+          warnBox.style.display = "block";
+          warnBox.textContent = err.message;
+          previewBox.innerHTML = "";
+          colorSummary.textContent = "";
+          tableWrap.innerHTML = "";
+        }
+      }
+
+      codeInput.value = PRESETS[1].code;
+      update();
+    })();
+  </script>
+</body>
+</html>
